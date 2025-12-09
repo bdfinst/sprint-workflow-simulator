@@ -17,16 +17,17 @@ const SprintSimulator = () => {
   const HOURS_PER_DAY = 8
   const SPRINT_DAYS = 10
   const TOTAL_SPRINT_HOURS = SPRINT_DAYS * HOURS_PER_DAY
-  const REVIEW_DURATION_HOURS = 4 // 0.5 days
 
   // --- State ---
   const [isRunning, setIsRunning] = useState(false)
   const [sprintTime, setSprintTime] = useState(0)
   const [mode, setMode] = useState('pull')
+  const [showSettings, setShowSettings] = useState(false)
 
   // Settings
   const [backlogSize, setBacklogSize] = useState(50)
   const [avgItemSizeDays, setAvgItemSizeDays] = useState(2)
+  const [reviewDurationHours, setReviewDurationHours] = useState(4)
   const [integrationFreq, setIntegrationFreq] = useState('complete') // 'complete' or 'daily'
 
   // Data
@@ -178,7 +179,7 @@ const SprintSimulator = () => {
 
   useEffect(() => {
     resetSimulation()
-  }, [backlogSize, avgItemSizeDays, mode, integrationFreq])
+  }, [backlogSize, avgItemSizeDays, reviewDurationHours, mode, integrationFreq])
 
   // --- Simulation Loop ---
 
@@ -284,7 +285,7 @@ const SprintSimulator = () => {
         if (currentPendingReviews > 0) {
           currentPendingReviews--
           dev.status = 'reviewing'
-          dev.reviewTimeLeft = REVIEW_DURATION_HOURS
+          dev.reviewTimeLeft = reviewDurationHours
         }
       }
     })
@@ -414,37 +415,88 @@ const SprintSimulator = () => {
               >
                 <RotateCcw size={18} />
               </button>
-            </div>
-          </div>
-
-          <div className="flex gap-4 text-sm hidden md:flex">
-            <div className="flex flex-col">
-              <label className="text-xs text-gray-500 font-semibold">
-                Backlog
-              </label>
-              <input
-                type="number"
-                value={backlogSize}
-                onChange={e => setBacklogSize(Number(e.target.value))}
-                disabled={isRunning}
-                className="w-16 border rounded px-2 py-1"
-              />
-            </div>
-            <div className="flex flex-col">
-              <label className="text-xs text-gray-500 font-semibold">
-                Avg Days
-              </label>
-              <input
-                type="number"
-                value={avgItemSizeDays}
-                onChange={e => setAvgItemSizeDays(Number(e.target.value))}
-                disabled={isRunning}
-                className="w-16 border rounded px-2 py-1"
-              />
+              <button
+                onClick={() => setShowSettings(!showSettings)}
+                className={`p-2 rounded-md transition-colors ${
+                  showSettings
+                    ? 'bg-blue-100 text-blue-600'
+                    : 'text-gray-500 hover:bg-gray-200'
+                }`}
+              >
+                <Settings size={18} />
+              </button>
             </div>
           </div>
         </div>
       </header>
+
+      {/* Settings Panel */}
+      {showSettings && (
+        <div className="bg-white border-b border-gray-200 shadow-sm">
+          <div className="max-w-7xl mx-auto p-4">
+            <h3 className="text-sm font-semibold text-gray-700 mb-3">Configuration</h3>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="flex flex-col">
+                <label className="text-xs text-gray-500 font-semibold mb-1">
+                  Backlog Size
+                </label>
+                <input
+                  type="number"
+                  value={backlogSize}
+                  onChange={e => setBacklogSize(Number(e.target.value))}
+                  disabled={isRunning}
+                  min="1"
+                  max="200"
+                  className="border border-gray-300 rounded px-3 py-2 text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
+                />
+              </div>
+              <div className="flex flex-col">
+                <label className="text-xs text-gray-500 font-semibold mb-1">
+                  Avg Task Size (days)
+                </label>
+                <input
+                  type="number"
+                  value={avgItemSizeDays}
+                  onChange={e => setAvgItemSizeDays(Number(e.target.value))}
+                  disabled={isRunning}
+                  min="0.5"
+                  max="10"
+                  step="0.5"
+                  className="border border-gray-300 rounded px-3 py-2 text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
+                />
+              </div>
+              <div className="flex flex-col">
+                <label className="text-xs text-gray-500 font-semibold mb-1">
+                  Review Duration (hours)
+                </label>
+                <input
+                  type="number"
+                  value={reviewDurationHours}
+                  onChange={e => setReviewDurationHours(Number(e.target.value))}
+                  disabled={isRunning}
+                  min="0.5"
+                  max="16"
+                  step="0.5"
+                  className="border border-gray-300 rounded px-3 py-2 text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
+                />
+              </div>
+              <div className="flex items-end">
+                <button
+                  onClick={() => {
+                    setBacklogSize(50)
+                    setAvgItemSizeDays(2)
+                    setReviewDurationHours(4)
+                  }}
+                  disabled={isRunning}
+                  className="w-full px-3 py-2 text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 rounded disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Reset to Defaults
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <main className="flex-1 overflow-hidden flex flex-col md:flex-row max-w-7xl mx-auto w-full p-4 gap-4">
         {/* Left Column: Developers */}
@@ -512,14 +564,14 @@ const SprintSimulator = () => {
                             Performing Code Review
                           </span>
                           <span>
-                            {(4 - dev.reviewTimeLeft).toFixed(1)} / 4 hrs
+                            {(reviewDurationHours - dev.reviewTimeLeft).toFixed(1)} / {reviewDurationHours} hrs
                           </span>
                         </div>
                         <div className="w-full bg-orange-100 rounded-full h-3 overflow-hidden">
                           <div
                             className="bg-orange-500 h-3 rounded-full transition-all duration-300 striped-bar"
                             style={{
-                              width: `${((4 - dev.reviewTimeLeft) / 4) * 100}%`,
+                              width: `${((reviewDurationHours - dev.reviewTimeLeft) / reviewDurationHours) * 100}%`,
                             }}
                           ></div>
                         </div>
@@ -634,7 +686,7 @@ const SprintSimulator = () => {
                 Done
               </div>
               <div className="text-xl font-bold text-green-600 mt-1">
-                {items.filter(i => i.status === 'done').length}
+                {doneCount}
               </div>
             </div>
           </div>
@@ -655,7 +707,7 @@ const SprintSimulator = () => {
               </p>
               <p className="flex justify-between">
                 <span>Review Cost:</span>
-                <span className="font-bold">4 hours</span>
+                <span className="font-bold">{reviewDurationHours} hours</span>
               </p>
               <div className="pt-2 border-t mt-2 text-xs italic text-gray-500">
                 {integrationFreq === 'daily'
